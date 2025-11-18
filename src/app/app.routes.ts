@@ -1,18 +1,23 @@
 import { Routes } from '@angular/router';
-
-// 1. Importa o componente standalone que criamos
-import { OrderTrackingComponent } from './pages/order-tracking/order-tracking.component';
+import { LoginComponent } from './login/login.component';
+import { OrderTrackingComponent } from '../app/pages/order-tracking/order-tracking.component'
 
 export const routes: Routes = [
-    // 2. Define a rota para carregar o componente
-    { 
-      path: 'order-tracking', 
-      component: OrderTrackingComponent 
-    },
-    // 3. Redirecionamento da rota raiz
-    { 
-      path: '', 
-      redirectTo: '/order-tracking', 
-      pathMatch: 'full' 
-    }
+  { 
+    path: 'login', 
+    component: LoginComponent 
+  },
+  { 
+    path: 'tracking', 
+    component: OrderTrackingComponent 
+  },
+  { 
+    path: '', 
+    redirectTo: '/tracking', 
+    pathMatch: 'full' 
+  },
+  { 
+    path: '**', 
+    redirectTo: '/tracking' 
+  }
 ];

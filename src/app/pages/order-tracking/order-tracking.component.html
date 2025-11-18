@@ -1,28 +1,87 @@
-<po-page-list
-  p-title="Tracking de Pedidos de Venda"
-  [p-filter]="filter">
+<!-- Modal de Timeline (mantenha como estava) -->
+<po-modal #timelineModal p-title="Timeline do Pedido - {{selectedOrder?.orderId}}" p-size="lg">
+  <!-- ... conteúdo do modal ... -->
+</po-modal>
+
+<!-- Página principal SIMPLIFICADA para debug -->
+<div class="po-page">
+  <h1 class="po-page-title">Acompanhamento de Pedidos</h1>
   
-  <po-table
-    [p-columns]="columns"
-    [p-items]="orderItems"
-    [p-actions]="actions"
-    [p-actions-right]="true"
-    [p-loading]="isLoadingList"> </po-table>
+  <!-- Debug info -->
+  <div class="po-alert po-alert-warning po-mb-3" *ngIf="orders.length > 0">
+    <strong>DEBUG:</strong> 
+    {{ orders.length }} pedidos carregados | 
+    {{ filteredOrders.length }} filtrados | 
+    Loading: {{ loading }}
+  </div>
 
-</po-page-list>
+  <!-- Barra de busca -->
+  <div class="po-row po-mb-3">
+    <div class="po-md-8">
+      <po-input
+        [(ngModel)]="searchTerm"
+        name="search"
+        p-placeholder="Buscar por número do pedido, produto ou status..."
+        p-clean
+        (p-enter)="onSearch()">
+      </po-input>
+    </div>
+    <div class="po-md-2">
+      <po-button p-label="Buscar" (p-click)="onSearch()"></po-button>
+    </div>
+    <div class="po-md-2">
+      <po-button p-label="Limpar" p-kind="secondary" (p-click)="onClearSearch()"></po-button>
+    </div>
+  </div>
 
-<po-modal #trackingModal [p-title]="trackingModalTitle" [p-secondary-action]="closeAction">
-  
-  <po-loading-overlay *ngIf="isLoadingTimeline"></po-loading-overlay>
+  <!-- Tabela SIMPLIFICADA -->
+  <div *ngIf="!loading">
+    <div class="po-table-container">
+      <table class="po-table" *ngIf="filteredOrders.length > 0">
+        <thead>
+          <tr>
+            <th>Nº Pedido</th>
+            <th>Produto</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of paginatedOrders">
+            <td>{{ order.orderId }}</td>
+            <td>{{ order.productName }}</td>
+            <td>{{ order.value | currency:'BRL' }}</td>
+            <td>
+              <span class="po-tag" [class]="'po-color-' + getStatusColor(order.status)">
+                {{ getStatusLabel(order.status) }}
+              </span>
+            </td>
+            <td>
+              <po-button p-label="Ver Timeline" p-size="small" (p-click)="openTimeline(order)"></po-button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-  <div class="custom-timeline" *ngIf="!isLoadingTimeline">
-    <div *ngFor="let step of trackingData" class="custom-timeline-item">
-      <div class="custom-timeline-dot" [ngClass]="getDotClass(step.status)"></div>
-      <div class="custom-timeline-content">
-        <h4 class="custom-timeline-label">{{ step.label }}</h4>
-        <p class="custom-timeline-description">{{ step.description }}</p>
+      <!-- Mensagem sem resultados -->
+      <div *ngIf="filteredOrders.length === 0" class="po-text-center po-p-3">
+        <po-icon p-icon="po-icon po-icon-search" class="po-text-disabled po-mb-2"></po-icon>
+        <p class="po-text-disabled">Nenhum pedido encontrado.</p>
+      </div>
+    </div>
+
+    <!-- Paginação simplificada -->
+    <div class="po-row po-mt-2" *ngIf="filteredOrders.length > 0">
+      <div class="po-md-6">
+        <span class="po-font-text">{{ pageInfo }}</span>
       </div>
     </div>
   </div>
-  
-</po-modal>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="po-text-center po-p-3">
+    <po-loading></po-loading>
+    <p>Carregando pedidos...</p>
+  </div>
+</div>

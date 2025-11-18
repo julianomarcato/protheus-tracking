@@ -1,8 +1,29 @@
+<!-- Container com informações de exemplo (opcional) -->
+<po-container *ngIf="protheusService.isUsingMock()">
+  <div class="po-row">
+    <po-info 
+      class="po-md-6" 
+      p-label="Usuário de Exemplo (Modo Desenvolvimento)" 
+      p-value="admin"
+    ></po-info>
+    <po-info 
+      class="po-md-6" 
+      p-label="Senha de Exemplo" 
+      p-value="admin"
+    ></po-info>
+  </div>
+</po-container>
+
+<!-- Componente de Login centralizado -->
 <po-page-login
-  [p-environment]="environment"
-  [p-product-name]="productName"
+  p-product-name="Protheus Tracking"
+  p-environment="Sistema de Rastreamento"
   [p-loading]="loading"
+  [p-hide-remember-user]="true"
+  [p-recovery]="'Recuperar senha'"
+  
   (p-login-submit)="onLoginSubmit($event)"
   (p-forgot-password)="onForgotPassword()"
+  (p-login-error)="onLoginError($event)"
 >
 </po-page-login>

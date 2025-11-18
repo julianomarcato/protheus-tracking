@@ -1,0 +1,12 @@
+{
+  
+  "/rest": {
+    "target": "http://localhost:10003", 
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "xfwd": true,
+    "autoRewrite": true,
+    "protocolRewrite": "http"
+  }
+}

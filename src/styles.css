@@ -1,1 +1,145 @@
 /* You can add global styles to this file, and also import other style files */
+/* Adicione isso no styles.css global */
+.po-input {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.po-input:focus {
+  outline: none;
+  border-color: #2979ff;
+  box-shadow: 0 0 0 2px rgba(41, 121, 255, 0.2);
+}
+
+.po-button {
+  background: #2979ff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.po-button:hover {
+  background: #1c6de8;
+}
+
+.po-button-loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ESTILOS GLOBAIS PARA LAYOUT POUI */
+
+/* Garante que a página ocupe 100% da altura */
+.po-page {
+  height: 100vh;
+  display: flex;
+}
+
+/* Sidebar fixo */
+.po-page-sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  background: #fafafa;
+  border-right: 1px solid #e0e0e0;
+}
+
+/* Conteúdo principal flexível */
+.po-page-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* Importante para flexbox */
+}
+
+/* Área do conteúdo que se ajusta */
+.po-page-body {
+  flex: 1;
+  padding: 1rem;
+  overflow: auto;
+  background: #ffffff;
+}
+
+/* Quando o menu está recolhido */
+.po-menu-collapsed .po-page-sidebar {
+  width: 56px; /* Largura do menu recolhido */
+}
+
+/* Ajusta o conteúdo quando menu recolhe */
+.po-menu-collapsed .po-page-content {
+  margin-left: 0;
+}
+
+/* Toolbar fixa */
+po-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* Ajustes para a tabela */
+po-table {
+  width: 100%;
+}
+
+/* Garante que o router-outlet ocupe todo o espaço */
+router-outlet + * {
+  width: 100%;
+  height: 100%;
+}
+
+/* Timeline Custom Styles */
+.po-timeline {
+  position: relative;
+  padding-left: 30px;
+}
+
+.po-timeline-item {
+  position: relative;
+  margin-bottom: 30px;
+}
+
+.po-timeline-circle {
+  position: absolute;
+  left: -30px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+}
+
+.po-timeline-item-success .po-timeline-circle {
+  background-color: #29c76f;
+}
+
+.po-timeline-item-warning .po-timeline-circle {
+  background-color: #ff9f43;
+}
+
+.po-timeline-item-danger .po-timeline-circle {
+  background-color: #ea5455;
+}
+
+.po-timeline-content {
+  padding: 10px;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+}
+
+.po-timeline::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #e4e4e4;
+}

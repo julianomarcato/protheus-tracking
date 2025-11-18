@@ -1,0 +1,12 @@
+.po-bg-success {
+  background-color: #00C851;
+}
+
+.po-bg-warning {
+  background-color: #ffbb33;
+}
+
+.po-page-body {
+  padding: 20px;
+  min-height: calc(100vh - 80px);
+}

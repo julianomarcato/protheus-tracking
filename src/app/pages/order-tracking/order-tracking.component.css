@@ -70,7 +70,82 @@
   color: var(--color-dark-07);
 }
 
-/* Remover a linha do último item (já tratado pelo *ngIf no HTML) */
-/* .custom-timeline-item:last-child .custom-timeline-line {
-  display: none;
-} */
+/* Timeline customizado */
+.po-timeline {
+  position: relative;
+  padding-left: 20px;
+}
+
+.po-timeline-item {
+  position: relative;
+  margin-bottom: 20px;
+  padding-left: 30px;
+}
+
+.po-timeline-circle {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  position: absolute;
+  left: 0;
+  top: 4px;
+}
+
+.po-timeline-content {
+  padding-bottom: 10px;
+  border-left: 2px solid #e0e0e0;
+  padding-left: 20px;
+}
+
+.po-timeline-item:last-child .po-timeline-content {
+  border-left: none;
+}
+
+/* order-tracking.component.css */
+.po-timeline-bullet {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.po-bg-success { background-color: #00C851; }
+.po-bg-warning { background-color: #ffbb33; }
+.po-bg-danger { background-color: #ff4444; }
+
+
+/* ESTILOS ESPECÍFICOS DO TRACKING */
+
+.tracking-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrapper {
+  flex: 1;
+  min-height: 0; /* Importante para flexbox */
+}
+
+/* Garante que a tabela ocupe o espaço disponível */
+po-table {
+  height: 100%;
+}
+
+/* Ajusta a tabela para ser responsiva */
+.po-table-container {
+  height: 100% !important;
+}
+
+/* Header fixo da tabela */
+.po-table-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: white;
+}
+
+
+
+
+

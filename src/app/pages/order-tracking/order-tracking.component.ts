@@ -1,163 +1,371 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { HttpClient } from '@angular/common/http'; // Para chamadas API
-import { finalize } from 'rxjs/operators'; // Para o loading
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ProtheusService, OrderItem, StatusItem } from '../../services/protheus.services';
 import { 
-  PoPageAction, 
-  PoPageFilter, 
-  PoTableColumn,
-  PoModalComponent,
-  PoModalAction
+  PoModule, 
+  PoModalComponent, 
+  PoTableColumn, 
+  PoNotificationService,
+  PoPageModule,
+  PoTableModule,
+  PoButtonModule,
+  PoContainerModule,
+  PoFieldModule,
+  PoModalModule,
+  PoInfoModule,
+  PoLoadingModule,
+  PoTagModule,
+  PoStepperModule,
+  PoIconModule
 } from '@po-ui/ng-components';
-
-// --- Módulos Standalone ---
-import { CommonModule } from '@angular/common'; 
-import { PoPageModule } from '@po-ui/ng-components'; 
-import { PoTableModule } from '@po-ui/ng-components';
-import { PoModalModule } from '@po-ui/ng-components';
-import { PoLabelModule } from '@po-ui/ng-components';
-import { PoLoadingModule } from '@po-ui/ng-components'; // Para o <po-loading-overlay>
 
 @Component({
   selector: 'app-order-tracking',
   standalone: true,
   imports: [
-    CommonModule, 
-    PoPageModule, 
-    PoTableModule, 
-    PoModalModule, 
-    PoLabelModule,
-    PoLoadingModule // Importa o módulo de loading
+    CommonModule,
+    FormsModule,
+    PoPageModule,
+    PoTableModule,
+    PoButtonModule,
+    PoContainerModule,
+    PoFieldModule,
+    PoModalModule,
+    PoInfoModule,
+    PoLoadingModule,
+    PoTagModule,
+    PoStepperModule,
+    PoIconModule
   ],
   templateUrl: './order-tracking.component.html',
-  styleUrls: ['./order-tracking.component.css'] 
+  providers: [ProtheusService]
 })
 export class OrderTrackingComponent implements OnInit {
+  @ViewChild('timelineModal', { static: true }) timelineModal!: PoModalComponent;
 
-  @ViewChild('trackingModal') trackingModal!: PoModalComponent;
+  orders: OrderItem[] = [];
+  filteredOrders: OrderItem[] = [];
+  loading: boolean = false;
+  searchTerm: string = '';
 
-  // --- URL da API Protheus ---
-  // (Altere para o IP/DNS e Porta do seu servidor REST)
-  private readonly apiUrl = 'http://localhost:10003/rest/OrderTrackingService';
+  // Paginação
+  currentPage: number = 1;
+  pageSize: number = 20;
+  pageSizeOptions: number[] = [20, 50, 100];
+  totalItems: number = 0;
 
-  // --- Controle de Loading ---
-  public isLoadingList: boolean = false;
-  public isLoadingTimeline: boolean = false;
+  // Modal de Timeline
+  selectedOrder: OrderItem | null = null;
+  orderStatus: StatusItem[] = [];
+  showTimelineModal: boolean = false;
+  loadingTimeline: boolean = false;
 
-  // --- Propriedades ---
-  public trackingModalTitle: string = 'Tracking do Item';
-  public trackingData: Array<any> = []; 
-  public orderItems: Array<any> = [];
+  // Propriedades para o template
+  filter: string = '';
+  items: OrderItem[] = [];
 
-  // --- Ação de fechar o Modal ---
-  public readonly closeAction: PoModalAction = {
-    label: 'Fechar',
-    action: () => this.trackingModal.close()
-  };
-
-  // --- Definição do Filtro (Busca única) ---
-  public readonly filter: PoPageFilter = {
-    action: this.filterAction.bind(this),
-    placeholder: 'Buscar Pedido, Cliente, Produto...'
-  };
-
-  // --- Definição das Colunas da Tabela ---
-  public readonly columns: Array<PoTableColumn> = [
-    { property: 'orderId', label: 'Pedido' },
-    { property: 'productCode', label: 'Produto' },
-    { property: 'productName', label: 'Descrição' },
-    { property: 'quantity', label: 'Quantidade', type: 'number' },
-    { property: 'value', label: 'Valor', type: 'currency', format: 'BRL' },
-    { property: 'deliveryDate', label: 'Data Entrega', type: 'date', format: 'dd/MM/yyyy' },
+  // Colunas da tabela
+  columns: PoTableColumn[] = [
+    { 
+      property: 'orderId', 
+      label: 'Nº Pedido', 
+      width: '15%',
+      type: 'link',
+      action: (order: OrderItem) => this.openTimeline(order)
+    },
+    { 
+      property: 'productCode', 
+      label: 'Cód. Produto', 
+      width: '15%' 
+    },
+    { 
+      property: 'productName', 
+      label: 'Descrição', 
+      width: '30%' 
+    },
+    { 
+      property: 'quantity', 
+      label: 'Quantidade', 
+      width: '10%', 
+      type: 'number' 
+    },
+    { 
+      property: 'value', 
+      label: 'Valor', 
+      width: '15%', 
+      type: 'currency', 
+      format: 'BRL' 
+    },
+    { 
+      property: 'deliveryDate', 
+      label: 'Entrega', 
+      width: '15%', 
+      type: 'date' 
+    },
     { 
       property: 'status', 
-      label: 'Status',
+      label: 'Status', 
+      width: '15%',
       type: 'label',
       labels: [
-        { value: 'aberto', color: 'color-08', label: 'Pedido em Aberto' },
-        { value: 'faturado', color: 'color-11', label: 'Faturado' },
-        { value: 'bloqueado', color: 'color-07', label: 'Bloqueado' }
+        { value: 'aberto', color: 'color-08', label: 'Aberto' },
+        { value: 'processando', color: 'color-07', label: 'Processando' },
+        { value: 'separacao', color: 'color-07', label: 'Separação' },
+        { value: 'transito', color: 'color-11', label: 'Trânsito' },
+        { value: 'entregue', color: 'color-11', label: 'Entregue' },
+        { value: 'faturado', color: 'color-12', label: 'Faturado' },
+        { value: 'bloqueado', color: 'color-08', label: 'Bloqueado' }
+      ]
+    },
+    {
+      property: 'actions',
+      label: 'Ações',
+      type: 'icon',
+      width: '10%',
+      icons: [
+        {
+          action: (order: OrderItem) => this.openTimeline(order),
+          icon: 'po-icon po-icon-timeline',
+          tooltip: 'Ver Timeline',
+          value: 'timeline'
+        }
       ]
     }
   ];
 
-  // --- Ações da Tabela (para cada linha) ---
-  public readonly actions: Array<PoPageAction> = [
-    { label: 'Ver Tracking', action: this.showTrackingDetail.bind(this) }
-  ];
+  constructor(
+    public protheusService: ProtheusService,
+    private poNotification: PoNotificationService
+  ) {}
 
-  // --- Injeta o HttpClient ---
-  constructor(private http: HttpClient) { }
-
-  ngOnInit(): void {
-    // Carrega os dados (sem filtro) quando a tela inicia
-    this.filterAction(''); 
-  }
-
-  // --- Função chamada pelo filtro (Conectada à API) ---
-  private filterAction(filterText: string) {
-    this.isLoadingList = true;
+  ngOnInit() {
+    console.log('🔧 OrderTrackingComponent iniciado');
+    this.loadItems();
     
-    // Monta a URL com o parâmetro de filtro
-    const url = `${this.apiUrl}/items?filter=${encodeURIComponent(filterText)}`;
-
-    this.http.get<any[]>(url)
-      .pipe(
-        finalize(() => this.isLoadingList = false) // Desliga o loading no fim
-      )
-      .subscribe({
-        // Sucesso:
-        next: (data) => {
-          this.orderItems = data;
-        },
-        // Erro:
-        error: (err) => {
-          this.isLoadingList = false;
-          console.error('Erro ao buscar lista de itens:', err);
-          alert('Erro ao conectar com o Protheus. Verifique o console (F12).');
-        }
-      });
+    // Debug: verificar se o serviço está conectado
+    console.log('🔍 Status do serviço:', {
+      autenticado: this.protheusService.isAuthenticated(),
+      usandoMock: this.protheusService.isUsingMock(),
+      token: this.protheusService.isAuthenticated() ? 'Presente' : 'Ausente'
+    });
   }
 
-  // --- Função chamada pela Ação "Ver Tracking" (Conectada à API) ---
-  private showTrackingDetail(item: any) {
-    this.trackingModalTitle = `Tracking: Pedido ${item.orderId} / Item ${item.productCode}`;
-    this.isLoadingTimeline = true; // Liga o loading do modal
-    this.trackingData = []; // Limpa dados antigos
-    this.trackingModal.open(); // Abre o modal (vazio)
+  loadItems() {
+    this.loading = true;
+    console.log('🔄 Iniciando carregamento de pedidos...');
     
-    // Monta a URL com o R_E_C_N_O_ (que chamamos de 'id' no JSON da API)
-    const url = `${this.apiUrl}/status?recno=${item.id}`;
-
-    this.http.get<any[]>(url)
-      .pipe(
-        finalize(() => this.isLoadingTimeline = false) // Desliga o loading
-      )
-      .subscribe({
-        // Sucesso:
-        next: (data) => {
-          this.trackingData = data;
-        },
-        // Erro:
-        error: (err) => {
-          this.isLoadingTimeline = false;
-          console.error('Erro ao buscar status do item:', err);
-          alert('Erro ao buscar detalhes do item. Verifique o console (F12).');
-          this.trackingModal.close();
-        }
-      });
+    this.protheusService.getOrders(this.searchTerm).subscribe({
+      next: (response: any) => {
+        console.log('✅ Resposta recebida:', response);
+        this.orders = response.items || response;
+        console.log('📦 Pedidos atribuídos:', this.orders.length, 'itens');
+        
+        this.applyFilter();
+        this.loading = false;
+        
+        console.log('🏁 Carregamento concluído. Loading:', this.loading);
+      },
+      error: (error: any) => {
+        console.error('❌ Erro ao carregar pedidos:', error);
+        this.loading = false;
+      }
+    });
   }
 
-  // --- Função auxiliar para o CSS do timeline customizado ---
-  public getDotClass(status: string | undefined): string {
-    switch (status) {
-      case 'done':
-        return 'status-done';
-      case 'pending':
-        return 'status-pending';
-      case 'error':
-        return 'status-error';
-      default:
-        return '';
+  applyFilter() {
+    console.log('🎯 Aplicando filtro...', {
+      searchTerm: this.searchTerm,
+      ordersCount: this.orders.length
+    });
+    
+    if (this.searchTerm.trim() === '') {
+      this.filteredOrders = [...this.orders];
+    } else {
+      const term = this.searchTerm.toLowerCase();
+      this.filteredOrders = this.orders.filter(order =>
+        order.orderId.toLowerCase().includes(term) ||
+        order.productCode.toLowerCase().includes(term) ||
+        order.productName.toLowerCase().includes(term) ||
+        order.status.toLowerCase().includes(term)
+      );
     }
+    
+    this.totalItems = this.filteredOrders.length;
+    this.currentPage = 1;
+    
+    console.log('✅ Filtro aplicado:', {
+      filteredCount: this.filteredOrders.length,
+      totalItems: this.totalItems,
+      currentPage: this.currentPage
+    });
+  }
+
+  onSearch() {
+    this.applyFilter();
+  }
+
+  onClearSearch() {
+    this.searchTerm = '';
+    this.applyFilter();
+  }
+
+  onFilter(): void {
+    this.applyFilter();
+  }
+
+  onClearFilter(): void {
+    this.filter = '';
+    this.applyFilter();
+  }
+
+  // Métodos de Paginação
+  get paginatedOrders(): OrderItem[] {
+    const startIndex = (this.currentPage - 1) * this.pageSize;
+    const endIndex = startIndex + this.pageSize;
+    return this.filteredOrders.slice(startIndex, endIndex);
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.totalItems / this.pageSize);
+  }
+
+  get pageInfo(): string {
+    const start = ((this.currentPage - 1) * this.pageSize) + 1;
+    const end = Math.min(this.currentPage * this.pageSize, this.totalItems);
+    return `Mostrando ${start} - ${end} de ${this.totalItems} pedidos`;
+  }
+
+  changePage(page: number) {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+
+  changePageSize(size: number) {
+    this.pageSize = size;
+    this.currentPage = 1;
+  }
+
+  getPageNumbers(): number[] {
+    const pages = [];
+    const totalPages = this.totalPages;
+    const currentPage = this.currentPage;
+    
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      if (currentPage <= 4) {
+        for (let i = 1; i <= 5; i++) pages.push(i);
+        pages.push(-1);
+        pages.push(totalPages);
+      } else if (currentPage >= totalPages - 3) {
+        pages.push(1);
+        pages.push(-1);
+        for (let i = totalPages - 4; i <= totalPages; i++) pages.push(i);
+      } else {
+        pages.push(1);
+        pages.push(-1);
+        for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i);
+        pages.push(-1);
+        pages.push(totalPages);
+      }
+    }
+    
+    return pages;
+  }
+
+  // Métodos do Timeline Modal
+  openTimeline(order: OrderItem) {
+    console.log('📋 Abrindo timeline para pedido:', order);
+    
+    this.selectedOrder = order;
+    this.loadingTimeline = true;
+    
+    // Limpa o status anterior
+    this.orderStatus = [];
+
+    // CORREÇÃO: Passa o id (recno) em vez do orderId
+    this.protheusService.getStatus(order.id).subscribe({
+      next: (status: StatusItem[]) => {
+        console.log('✅ Timeline carregada:', status);
+        this.orderStatus = status;
+        this.loadingTimeline = false;
+        this.timelineModal.open();
+      },
+      error: (error: any) => {
+        console.error('❌ Erro ao carregar timeline:', error);
+        this.loadingTimeline = false;
+        
+        // Em caso de erro, mostra mensagem mas ainda abre o modal
+        this.orderStatus = [{
+          label: 'Erro ao carregar histórico',
+          description: 'Não foi possível carregar o histórico deste pedido.',
+          status: 'error'
+        }];
+        
+        this.timelineModal.open();
+      }
+    });
+  }
+
+  closeTimeline() {
+    this.timelineModal.close();
+    this.selectedOrder = null;
+    this.orderStatus = [];
+  }
+
+  // Método para formatar quantidade de forma segura
+  formatQuantity(quantity: number): string {
+    return quantity ? quantity.toString() : '0';
+  }
+
+  // Método auxiliar para traduzir status
+  getStatusLabel(status: string): string {
+    const statusMap: { [key: string]: string } = {
+      'aberto': 'Aberto',
+      'processando': 'Processando',
+      'separacao': 'Separação',
+      'transito': 'Em Trânsito',
+      'entregue': 'Entregue',
+      'faturado': 'Faturado',
+      'bloqueado': 'Bloqueado'
+    };
+    
+    return statusMap[status] || status;
+  }
+
+  getStatusColor(status: string): string {
+    const colorMap: { [key: string]: string } = {
+      'aberto': '08',
+      'processando': '07', 
+      'separacao': '07',
+      'transito': '11',
+      'entregue': '11',
+      'faturado': '12',
+      'bloqueado': '08'
+    };
+    return colorMap[status] || '08';
+  }
+
+  getStatusIcon(status: string): string {
+    switch (status) {
+      case 'done': return 'po-icon po-icon-ok';
+      case 'pending': return 'po-icon po-icon-clock';
+      case 'error': return 'po-icon po-icon-warning';
+      default: return 'po-icon po-icon-clock';
+    }
+  }
+
+  formatDate(dateString: string): string {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('pt-BR');
+  }
+
+  formatDateTime(dateString: string): string {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleString('pt-BR');
   }
 }

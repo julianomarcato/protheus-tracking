@@ -1,11 +1,29 @@
-<po-toolbar
-  p-title="Tracking de Pedidos Protheus"
-  [p-profile-actions]="profileActions"
-  [p-profile]="{ title: usuarioLogado, subtitle: empresaInfo }">
+<!-- Toolbar sempre visível -->
+<po-toolbar p-title="{{title}}">
+  <div class="po-toolbar-group-icon">
+    <div class="po-toolbar-notification" *ngIf="isLoggedIn">
+      <span class="po-font-text">{{ usuarioLogado }}</span>
+      <po-tag 
+        p-label="{{authService.isUsingMockData() ? 'Modo Desenvolvimento' : 'Protheus Online'}}"
+        p-color="{{authService.isUsingMockData() ? 'color-08' : 'color-11'}}"
+        class="po-ml-1">
+      </po-tag>
+    </div>
+  </div>
 </po-toolbar>
 
-<po-menu [p-menus]="menus"></po-menu>
-
-<po-page-default>
-  <router-outlet></router-outlet>
-</po-page-default>
+<!-- Conteúdo principal -->
+<div class="po-page">
+  <div class="po-row">
+    
+    <!-- Menu lateral APENAS quando logado -->
+    <div class="po-md-3" *ngIf="isLoggedIn">
+      <po-menu [p-menus]="menus" [p-collapsed]="false"></po-menu>
+    </div>
+    
+    <!-- Conteúdo principal -->
+    <div [class.po-md-12]="!isLoggedIn" [class.po-md-9]="isLoggedIn">
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+</div>
