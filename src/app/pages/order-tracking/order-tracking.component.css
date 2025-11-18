@@ -1,0 +1,76 @@
+/* Estilos para o Timeline em Angular Puro */
+
+.custom-timeline {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  position: relative;
+}
+
+/* Linha vertical (conectando os pontos) */
+.custom-timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px; /* Alinha com o centro da bolinha */
+  height: 100%;
+  width: 2px;
+  background-color: #e0e0e0; /* Cor da linha */
+  z-index: 0; /* Garante que a linha fique atrás dos pontos */
+}
+
+.custom-timeline-item {
+  display: flex;
+  align-items: flex-start; /* Alinha o conteúdo ao topo do dot */
+  margin-bottom: 20px; /* Espaçamento entre os itens */
+  position: relative; /* Para o z-index do dot */
+  z-index: 1; /* Garante que o item fique na frente da linha */
+}
+
+.custom-timeline-dot {
+  width: 16px;
+  height: 16px;
+  min-width: 16px; /* Garante que a bolinha não encolha */
+  min-height: 16px; /* Garante que a bolinha não encolha */
+  border-radius: 50%;
+  border: 2px solid #fff; /* Borda branca para destacar */
+  margin-right: 15px;
+  box-shadow: 0 0 0 3px #fff; /* "Anel" branco para destacar mais */
+  background-color: #ccc; /* Cor padrão */
+}
+
+/* Cores dos dots baseado no status (similar ao PoTimelineStatus) */
+.custom-timeline-dot.status-done {
+  background-color: var(--color-08); /* Verde - PO UI */
+  border-color: var(--color-08);
+}
+.custom-timeline-dot.status-pending {
+  background-color: var(--color-04); /* Cinza - PO UI */
+  border-color: var(--color-04);
+}
+.custom-timeline-dot.status-error {
+  background-color: var(--color-07); /* Vermelho - PO UI */
+  border-color: var(--color-07);
+}
+
+.custom-timeline-content {
+  flex-grow: 1;
+}
+
+.custom-timeline-label {
+  margin: 0 0 5px 0;
+  font-size: 1.1em;
+  font-weight: 500;
+  color: var(--color-dark-02);
+}
+
+.custom-timeline-description {
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--color-dark-07);
+}
+
+/* Remover a linha do último item (já tratado pelo *ngIf no HTML) */
+/* .custom-timeline-item:last-child .custom-timeline-line {
+  display: none;
+} */

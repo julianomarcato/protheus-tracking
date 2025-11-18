@@ -1,0 +1,28 @@
+<po-page-list
+  p-title="Tracking de Pedidos de Venda"
+  [p-filter]="filter">
+  
+  <po-table
+    [p-columns]="columns"
+    [p-items]="orderItems"
+    [p-actions]="actions"
+    [p-actions-right]="true"
+    [p-loading]="isLoadingList"> </po-table>
+
+</po-page-list>
+
+<po-modal #trackingModal [p-title]="trackingModalTitle" [p-secondary-action]="closeAction">
+  
+  <po-loading-overlay *ngIf="isLoadingTimeline"></po-loading-overlay>
+
+  <div class="custom-timeline" *ngIf="!isLoadingTimeline">
+    <div *ngFor="let step of trackingData" class="custom-timeline-item">
+      <div class="custom-timeline-dot" [ngClass]="getDotClass(step.status)"></div>
+      <div class="custom-timeline-content">
+        <h4 class="custom-timeline-label">{{ step.label }}</h4>
+        <p class="custom-timeline-description">{{ step.description }}</p>
+      </div>
+    </div>
+  </div>
+  
+</po-modal>
